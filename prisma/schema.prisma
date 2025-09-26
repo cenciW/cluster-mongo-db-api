@@ -1,0 +1,28 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL") // Usa a variável de ambiente
+}
+
+// Modelo completo para sistema de logs
+model Log {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  message   String // Mensagem do log
+  level     String // Nível: ERROR, WARN, INFO, DEBUG
+  source    String? // Origem do log (ex: mongo1, mongo2, etc.)
+  metadata  Json? // Dados adicionais em JSON
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("logs")
+}

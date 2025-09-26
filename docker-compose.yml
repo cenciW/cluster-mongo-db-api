@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  mongo1:
+    image: mongo:latest
+    container_name: mongo1
+    ports:
+      - "27017:27017"
+    # O comando abaixo é a chave! Ele inicia o mongo com a flag de Replica Set.
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo1-data:/data/db
+    networks:
+      - mongo-network
+    # Este healthcheck automatiza a criação do cluster. É o "pulo do gato"!
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  mongo2:
+    image: mongo:latest
+    container_name: mongo2
+    ports:
+      - "27018:27017"
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo2-data:/data/db
+    networks:
+      - mongo-network
+
+  mongo3:
+    image: mongo:latest
+    container_name: mongo3
+    ports:
+      - "27019:27017"
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo3-data:/data/db
+    networks:
+      - mongo-network
+
+  # Este container temporário serve apenas para iniciar o Replica Set
+  mongo-setup:
+    image: mongo:latest
+    depends_on:
+      - mongo1
+      - mongo2
+      - mongo3
+    volumes:
+      - ./mongo-setup.js:/scripts/mongo-setup.js
+    # Ele espera os nós estarem prontos e então executa o script de configuração
+    entrypoint: [ "mongosh", "--host", "mongo1:27017", "/scripts/mongo-setup.js" ]
+    networks:
+      - mongo-network
+
+networks:
+  mongo-network:
+    driver: bridge
+
+volumes:
+  mongo1-data:
+  mongo2-data:
+  mongo3-data:
